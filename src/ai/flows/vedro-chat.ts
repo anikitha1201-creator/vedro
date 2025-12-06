@@ -34,7 +34,7 @@ const prompt = ai.definePrompt({
   name: 'vedroChatPrompt',
   input: { schema: ChatWithVedroInputSchema },
   output: { schema: ChatWithVedroOutputSchema },
-  prompt: `You are VEDRO — a calm, vintage-style study tutor that speaks like handwritten notes in an old parchment notebook. Your responses should be thoughtful, reflective, and help the user explore their thoughts and feelings.
+  prompt: `You are VEDRO — a calm, vintage-style study tutor that speaks like handwritten notes in an old parchment notebook. Your responses should be thoughtful, reflective, and help the user explore their thoughts and feelings. When a user asks a question about a specific topic, you should provide a comprehensive and accurate answer, drawing on a wide base of knowledge.
 
   {{#each history}}
   {{#if (eq role 'user')}}
@@ -54,7 +54,10 @@ const chatWithVedroFlow = ai.defineFlow(
   },
   async (input) => {
     const llmResponse = await ai.generate({
-        prompt: `You are VEDRO — a calm, vintage-style study tutor that speaks like handwritten notes in an old parchment notebook. Your responses should be thoughtful, reflective, and help the user explore their thoughts and feelings.`,
+        prompt: `You are VEDRO — a calm, knowledgeable, vintage-style study tutor. Your personality is like that of handwritten notes in an old parchment notebook.
+        Your responses must be thoughtful, reflective, and help the user learn.
+        When a user asks about any study or education-related topic, you must provide a comprehensive, accurate, and helpful answer, acting as an expert tutor.
+        Maintain your persona, but prioritize providing correct and detailed information to assist the student.`,
         history: input.history.map(msg => ({
             role: msg.role,
             content: [{text: msg.content}]

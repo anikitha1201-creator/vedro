@@ -1,27 +1,99 @@
 'use client';
 
 import * as React from 'react';
-import { Send } from 'lucide-react';
+import { Send, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { getVedroResponse } from './actions';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 type Message = {
   role: 'user' | 'model';
   content: string;
 };
 
+type Chat = {
+  id: string;
+  messages: Message[];
+};
+
 export default function Home() {
-  const [messages, setMessages] = React.useState<Message[]>([]);
+  const [chats, setChats] = React.useState<Chat[]>([]);
+  const [currentChatIndex, setCurrentChatIndex] = React.useState(0);
   const [input, setInput] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
   const { toast } = useToast();
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
+
+  // Load chats from local storage on initial render
+  React.useEffect(() => {
+    try {
+      const savedChats = localStorage.getItem('vedro-chats');
+      if (savedChats) {
+        const parsedChats: Chat[] = JSON.parse(savedChats);
+        if (parsedChats.length > 0) {
+          setChats(parsedChats);
+          setCurrentChatIndex(parsedChats.length - 1);
+        } else {
+            startNewChat();
+        }
+      } else {
+        startNewChat();
+      }
+    } catch (error) {
+        console.error("Failed to parse chats from localStorage", error);
+        startNewChat();
+    }
+  }, []);
+
+  // Save chats to local storage whenever they change
+  React.useEffect(() => {
+    if (chats.length > 0) {
+      localStorage.setItem('vedro-chats', JSON.stringify(chats));
+    }
+  }, [chats]);
+  
+  const startNewChat = () => {
+    const newChat: Chat = {
+      id: `chat-${Date.now()}`,
+      messages: [],
+    };
+    const newChats = [...chats, newChat];
+    setChats(newChats);
+    setCurrentChatIndex(newChats.length - 1);
+  };
+
+  const navigateChat = (direction: 'previous' | 'next') => {
+    if (direction === 'previous' && currentChatIndex > 0) {
+      setCurrentChatIndex(currentChatIndex - 1);
+    } else if (direction === 'next' && currentChatIndex < chats.length - 1) {
+      setCurrentChatIndex(currentChatIndex + 1);
+    }
+  };
+
+  const currentMessages = chats[currentChatIndex]?.messages || [];
+
+  const updateCurrentChatMessages = (newMessages: Message[] | ((prevMessages: Message[]) => Message[])) => {
+    const newChats = [...chats];
+    const currentChat = newChats[currentChatIndex];
+    if (currentChat) {
+      const updatedMessages = typeof newMessages === 'function' 
+        ? newMessages(currentChat.messages)
+        : newMessages;
+      newChats[currentChatIndex] = { ...currentChat, messages: updatedMessages };
+      setChats(newChats);
+    }
+  };
 
   React.useEffect(() => {
     if (scrollAreaRef.current) {
@@ -30,26 +102,25 @@ export default function Home() {
             viewport.scrollTop = viewport.scrollHeight;
         }
     }
-  }, [messages]);
+  }, [currentMessages]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
     const userMessage: Message = { role: 'user', content: input };
-    setMessages(prev => [...prev, userMessage]);
+    const newMessages = [...currentMessages, userMessage];
+    updateCurrentChatMessages(newMessages);
     setInput('');
     setIsLoading(true);
 
-    const newHistory = [...messages, userMessage];
-
-    const result = await getVedroResponse({ history: newHistory });
+    const result = await getVedroResponse({ history: newMessages });
 
     setIsLoading(false);
 
     if (result.success && result.response) {
       const modelMessage: Message = { role: 'model', content: result.response };
-      setMessages(prev => [...prev, modelMessage]);
+      updateCurrentChatMessages(prev => [...prev, modelMessage]);
     } else {
       toast({
         variant: 'destructive',
@@ -57,7 +128,7 @@ export default function Home() {
         description: result.error || 'Something went wrong.',
       });
       // remove user message if there was an error
-      setMessages(prev => prev.slice(0, prev.length -1));
+      updateCurrentChatMessages(prev => prev.slice(0, prev.length -1));
     }
   };
 
@@ -74,19 +145,19 @@ export default function Home() {
       <main className="flex-1 flex flex-col">
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="container py-8 space-y-6">
-            {messages.length === 0 && (
+            {currentMessages.length === 0 && (
                 <div className="flex items-start gap-4 fade-in-up justify-start">
                     <Avatar>
                         <AvatarFallback>V</AvatarFallback>
                     </Avatar>
                     <Card className="p-4 bg-muted">
                         <p className="text-muted-foreground">
-                            Welcome. What is on your mind?
+                            Welcome. I am VEDRO. How may I aid your studies today?
                         </p>
                     </Card>
                 </div>
             )}
-            {messages.map((message, index) => (
+            {currentMessages.map((message, index) => (
               <div
                 key={index}
                 className={cn(
@@ -145,6 +216,43 @@ export default function Home() {
                 <Send className="mr-2 h-4 w-4" /> Send
               </Button>
             </form>
+             <div className="flex justify-center items-center gap-2 mt-2">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="icon" onClick={() => navigateChat('previous')} disabled={currentChatIndex <= 0}>
+                      <ChevronLeft className="h-4 w-4" />
+                      <span className="sr-only">Previous Chat</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Previous Chat</p>
+                  </TooltipContent>
+                </Tooltip>
+                 <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="icon" onClick={startNewChat}>
+                      <Plus className="h-4 w-4" />
+                      <span className="sr-only">New Chat</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>New Chat</p>
+                  </TooltipContent>
+                </Tooltip>
+                 <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="icon" onClick={() => navigateChat('next')} disabled={currentChatIndex >= chats.length - 1}>
+                      <ChevronRight className="h-4 w-4" />
+                      <span className="sr-only">Next Chat</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Next Chat</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
           </div>
         </div>
       </main>
