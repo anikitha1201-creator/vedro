@@ -65,7 +65,10 @@ export default function Home() {
     <div className="flex flex-col h-screen">
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-20 items-center justify-center">
-          <h1 className="text-xl font-headline font-semibold text-center italic">"The quiet mind is richer than a crown."</h1>
+          <div className="text-center">
+            <h1 className="text-3xl font-headline font-bold tracking-wider">VEDRO</h1>
+            <p className="text-xs text-muted-foreground italic">Ancient wisdom meets modern intelligence.</p>
+          </div>
         </div>
       </header>
       <main className="flex-1 flex flex-col">
