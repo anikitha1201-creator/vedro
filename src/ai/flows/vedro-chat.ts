@@ -50,7 +50,7 @@ Give a very simple explanation of the topic as if teaching a beginner.
 
 
 2. Key Learning Points (4–6 bullet points)
-Break the concept into the most important ideas.
+Break the concept into the most important ideas. Use a dash (-) for bullet points.
 
 
 3. Step-by-Step Explanation (3–8 ordered steps)
@@ -73,6 +73,7 @@ All explanations must follow these rules:
 - Be accurate and student-friendly
 - Avoid long complex paragraphs
 - Use simple English
+- **Do not use any markdown formatting like bolding (*), italics, or headings (#). The entire output should be plain text.**
 - Never refuse any educational topic
 - Never go off-topic
 - Focus on helping the student understand
