@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Logo } from '@/components/logo';
 import { Input } from '@/components/ui/input';
 import { getVedroResponse } from './actions';
 import { useToast } from '@/hooks/use-toast';
@@ -65,10 +64,8 @@ export default function Home() {
   return (
     <div className="flex flex-col h-screen">
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-20 items-center justify-between">
-          <Logo />
-          <h1 className="text-2xl font-headline font-semibold">VEDRO</h1>
-          <div className="w-16"></div> {/* Spacer for balance */}
+        <div className="container flex h-20 items-center justify-center">
+          <h1 className="text-xl font-headline font-semibold text-center italic">"The quiet mind is richer than a crown."</h1>
         </div>
       </header>
       <main className="flex-1 flex flex-col">
