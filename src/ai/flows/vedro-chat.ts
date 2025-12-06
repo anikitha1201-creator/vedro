@@ -8,25 +8,31 @@
  * - ChatWithVedroOutput - The return type for the chatWithVedro function.
  */
 
-import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
 
 const ChatWithVedroInputSchema = z.object({
-  history: z.array(z.object({
-    role: z.enum(['user', 'model']),
-    content: z.string(),
-  })).describe('The chat history between the user and the model.'),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'model']),
+        content: z.string(),
+      })
+    )
+    .describe('The chat history between the user and the model.'),
 });
 
 export type ChatWithVedroInput = z.infer<typeof ChatWithVedroInputSchema>;
 
 const ChatWithVedroOutputSchema = z.object({
-  response: z.string().describe('The chatbot\'s response.'),
+  response: z.string().describe("The chatbot's response."),
 });
 
 export type ChatWithVedroOutput = z.infer<typeof ChatWithVedroOutputSchema>;
 
-export async function chatWithVedro(input: ChatWithVedroInput): Promise<ChatWithVedroOutput> {
+export async function chatWithVedro(
+  input: ChatWithVedroInput
+): Promise<ChatWithVedroOutput> {
   return chatWithVedroFlow(input);
 }
 
@@ -36,11 +42,30 @@ const chatWithVedroFlow = ai.defineFlow(
     inputSchema: ChatWithVedroInputSchema,
     outputSchema: ChatWithVedroOutputSchema,
   },
-  async (input) => {
+  async input => {
     const userQuery = input.history.at(-1)?.content;
 
+    const intentDetectionPrompt = `You are a helpful assistant that determines the user's intent.
+The user is interacting with an educational chatbot.
+Does the user's message seem like a simple greeting or a request for educational content?
+Respond with only one word: "greeting" or "education".
+
+User message: "${userQuery}"`;
+
+    const intentResponse = await ai.generate({
+      prompt: intentDetectionPrompt,
+      model: 'googleai/gemini-2.5-flash',
+    });
+
+    const intent = intentResponse.text.trim().toLowerCase();
+
+    if (intent === 'greeting') {
+      return {response: 'Hello! How can I help you with your studies today?'};
+    }
+
+    // If intent is 'education' or anything else, proceed with generating the learning pack.
     const llmResponse = await ai.generate({
-        prompt: `You are Vedro AI — an educational learning assistant designed to teach any concept clearly and simply.
+      prompt: `You are Vedro AI — an educational learning assistant designed to teach any concept clearly and simply.
 Your job is to explain the topic of "${userQuery}" in a way that students aged 10 to 22 can easily understand.
 
 You MUST return one structured learning pack in the following exact format:
@@ -90,10 +115,10 @@ Example topics your LLM must easily handle:
 
 Your role is ONLY education. Never produce entertainment content, jokes, or unrelated information. Stay fully academic.
 `,
-        history: [] // We are not using history for this new, structured format.
+      history: [], // We are not using history for this new, structured format.
     });
 
     const responseText = llmResponse.text;
-    return { response: responseText };
+    return {response: responseText};
   }
 );

@@ -1,21 +1,24 @@
 'use client';
 
 import * as React from 'react';
-import { Send, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { getVedroResponse } from './actions';
-import { useToast } from '@/hooks/use-toast';
-import { Card } from '@/components/ui/card';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { cn } from '@/lib/utils';
+import {Send, Plus, ChevronLeft, ChevronRight} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {getVedroResponse} from './actions';
+import {useToast} from '@/hooks/use-toast';
+import {Card} from '@/components/ui/card';
+import {ScrollArea} from '@/components/ui/scroll-area';
+import {Avatar, AvatarFallback} from '@/components/ui/avatar';
+import {cn} from '@/lib/utils';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip"
+} from '@/components/ui/tooltip';
+import Image from 'next/image';
+import placeholderImages from '@/app/lib/placeholder-images.json';
+import { Logo } from '@/components/logo';
 
 type Message = {
   role: 'user' | 'model';
@@ -32,7 +35,7 @@ export default function Home() {
   const [currentChatIndex, setCurrentChatIndex] = React.useState(0);
   const [input, setInput] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
-  const { toast } = useToast();
+  const {toast} = useToast();
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
 
   // Load chats from local storage on initial render
@@ -45,14 +48,14 @@ export default function Home() {
           setChats(parsedChats);
           setCurrentChatIndex(parsedChats.length - 1);
         } else {
-            startNewChat();
+          startNewChat();
         }
       } else {
         startNewChat();
       }
     } catch (error) {
-        console.error("Failed to parse chats from localStorage", error);
-        startNewChat();
+      console.error('Failed to parse chats from localStorage', error);
+      startNewChat();
     }
   }, []);
 
@@ -62,7 +65,7 @@ export default function Home() {
       localStorage.setItem('vedro-chats', JSON.stringify(chats));
     }
   }, [chats]);
-  
+
   const startNewChat = () => {
     const newChat: Chat = {
       id: `chat-${Date.now()}`,
@@ -83,24 +86,29 @@ export default function Home() {
 
   const currentMessages = chats[currentChatIndex]?.messages || [];
 
-  const updateCurrentChatMessages = (newMessages: Message[] | ((prevMessages: Message[]) => Message[])) => {
+  const updateCurrentChatMessages = (
+    newMessages: Message[] | ((prevMessages: Message[]) => Message[])
+  ) => {
     const newChats = [...chats];
     const currentChat = newChats[currentChatIndex];
     if (currentChat) {
-      const updatedMessages = typeof newMessages === 'function' 
-        ? newMessages(currentChat.messages)
-        : newMessages;
-      newChats[currentChatIndex] = { ...currentChat, messages: updatedMessages };
+      const updatedMessages =
+        typeof newMessages === 'function'
+          ? newMessages(currentChat.messages)
+          : newMessages;
+      newChats[currentChatIndex] = {...currentChat, messages: updatedMessages};
       setChats(newChats);
     }
   };
 
   React.useEffect(() => {
     if (scrollAreaRef.current) {
-        const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
-        if (viewport) {
-            viewport.scrollTop = viewport.scrollHeight;
-        }
+      const viewport = scrollAreaRef.current.querySelector(
+        '[data-radix-scroll-area-viewport]'
+      );
+      if (viewport) {
+        viewport.scrollTop = viewport.scrollHeight;
+      }
     }
   }, [currentMessages]);
 
@@ -108,18 +116,18 @@ export default function Home() {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = { role: 'user', content: input };
+    const userMessage: Message = {role: 'user', content: input};
     const newMessages = [...currentMessages, userMessage];
     updateCurrentChatMessages(newMessages);
     setInput('');
     setIsLoading(true);
 
-    const result = await getVedroResponse({ history: newMessages });
+    const result = await getVedroResponse({history: newMessages});
 
     setIsLoading(false);
 
     if (result.success && result.response) {
-      const modelMessage: Message = { role: 'model', content: result.response };
+      const modelMessage: Message = {role: 'model', content: result.response};
       updateCurrentChatMessages(prev => [...prev, modelMessage]);
     } else {
       toast({
@@ -128,13 +136,13 @@ export default function Home() {
         description: result.error || 'Something went wrong.',
       });
       // remove user message if there was an error
-      updateCurrentChatMessages(prev => prev.slice(0, prev.length -1));
+      updateCurrentChatMessages(prev => prev.slice(0, prev.length - 1));
     }
   };
 
   return (
     <div className="flex flex-col h-screen">
-      <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-20 items-center justify-center">
           <div className="text-center">
             <h1 className="text-3xl font-headline font-bold tracking-wider">VEDRO</h1>
@@ -145,17 +153,17 @@ export default function Home() {
       <main className="flex-1 flex flex-col">
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="container py-8 space-y-6">
-            {currentMessages.length === 0 && (
-                <div className="flex items-start gap-4 fade-in-up justify-start">
-                    <Avatar>
-                        <AvatarFallback>V</AvatarFallback>
-                    </Avatar>
-                    <Card className="p-4 bg-muted">
-                        <p className="text-muted-foreground">
-                            Welcome. I am VEDRO. How may I aid your studies today?
-                        </p>
-                    </Card>
-                </div>
+            {currentMessages.length === 0 && !isLoading && (
+              <div className="flex items-start gap-4 fade-in-up justify-start">
+                <Avatar>
+                  <AvatarFallback>V</AvatarFallback>
+                </Avatar>
+                <Card className="p-4 bg-muted">
+                  <p className="text-muted-foreground">
+                    Welcome. I am VEDRO. How may I aid your studies today?
+                  </p>
+                </Card>
+              </div>
             )}
             {currentMessages.map((message, index) => (
               <div
@@ -174,19 +182,23 @@ export default function Home() {
                 <Card
                   className={cn(
                     'max-w-prose p-4',
-                    message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
+                    message.role === 'user'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted'
                   )}
                 >
-                  <p className="whitespace-pre-wrap font-body">{message.content}</p>
+                  <p className="whitespace-pre-wrap font-body">
+                    {message.content}
+                  </p>
                 </Card>
-                 {message.role === 'user' && (
+                {message.role === 'user' && (
                   <Avatar>
                     <AvatarFallback>U</AvatarFallback>
                   </Avatar>
                 )}
               </div>
             ))}
-             {isLoading && (
+            {isLoading && (
               <div className="flex items-start gap-4 justify-start fade-in-up">
                 <Avatar>
                   <AvatarFallback>V</AvatarFallback>
@@ -204,7 +216,10 @@ export default function Home() {
         </ScrollArea>
         <div className="border-t bg-background">
           <div className="container py-4">
-            <form onSubmit={handleSendMessage} className="flex items-center gap-4">
+            <form
+              onSubmit={handleSendMessage}
+              className="flex items-center gap-4"
+            >
               <Input
                 value={input}
                 onChange={e => setInput(e.target.value)}
@@ -216,11 +231,16 @@ export default function Home() {
                 <Send className="mr-2 h-4 w-4" /> Send
               </Button>
             </form>
-             <div className="flex justify-center items-center gap-2 mt-2">
+            <div className="flex justify-center items-center gap-2 mt-2">
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="outline" size="icon" onClick={() => navigateChat('previous')} disabled={currentChatIndex <= 0}>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => navigateChat('previous')}
+                      disabled={currentChatIndex <= 0}
+                    >
                       <ChevronLeft className="h-4 w-4" />
                       <span className="sr-only">Previous Chat</span>
                     </Button>
@@ -229,9 +249,13 @@ export default function Home() {
                     <p>Previous Chat</p>
                   </TooltipContent>
                 </Tooltip>
-                 <Tooltip>
+                <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="outline" size="icon" onClick={startNewChat}>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={startNewChat}
+                    >
                       <Plus className="h-4 w-4" />
                       <span className="sr-only">New Chat</span>
                     </Button>
@@ -240,9 +264,14 @@ export default function Home() {
                     <p>New Chat</p>
                   </TooltipContent>
                 </Tooltip>
-                 <Tooltip>
+                <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="outline" size="icon" onClick={() => navigateChat('next')} disabled={currentChatIndex >= chats.length - 1}>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => navigateChat('next')}
+                      disabled={currentChatIndex >= chats.length - 1}
+                    >
                       <ChevronRight className="h-4 w-4" />
                       <span className="sr-only">Next Chat</span>
                     </Button>
