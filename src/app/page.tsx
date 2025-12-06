@@ -65,19 +65,26 @@ export default function Home() {
   return (
     <div className="flex flex-col h-screen">
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-center">
+        <div className="container flex h-20 items-center justify-between">
           <Logo />
+          <h1 className="text-2xl font-headline font-semibold">VEDRO</h1>
+          <div className="w-16"></div> {/* Spacer for balance */}
         </div>
       </header>
       <main className="flex-1 flex flex-col">
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="container py-8 space-y-6">
             {messages.length === 0 && (
-                <Card className="p-6 text-center border-dashed fade-in-up">
-                    <p className="text-muted-foreground">
-                        VEDRO is ready to listen.
-                    </p>
-                </Card>
+                <div className="flex items-start gap-4 fade-in-up justify-start">
+                    <Avatar>
+                        <AvatarFallback>V</AvatarFallback>
+                    </Avatar>
+                    <Card className="p-4 bg-muted">
+                        <p className="text-muted-foreground">
+                            Welcome. What is on your mind?
+                        </p>
+                    </Card>
+                </div>
             )}
             {messages.map((message, index) => (
               <div
