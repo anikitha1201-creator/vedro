@@ -1,7 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import {Send, Plus, ChevronLeft, ChevronRight} from 'lucide-react';
+import {
+  Send,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  Paperclip,
+  X,
+  Trash2
+} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {getVedroResponse} from './actions';
@@ -16,9 +24,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import Image from 'next/image';
-import placeholderImages from '@/app/lib/placeholder-images.json';
-import { Logo } from '@/components/logo';
 
 type Message = {
   role: 'user' | 'model';
@@ -30,13 +35,23 @@ type Chat = {
   messages: Message[];
 };
 
+type AttachedFile = {
+  name: string;
+  dataUri: string;
+  type: string;
+};
+
 export default function Home() {
   const [chats, setChats] = React.useState<Chat[]>([]);
   const [currentChatIndex, setCurrentChatIndex] = React.useState(0);
   const [input, setInput] = React.useState('');
   const [isLoading, setIsLoading] = React.useState(false);
+  const [attachedFile, setAttachedFile] = React.useState<AttachedFile | null>(
+    null
+  );
   const {toast} = useToast();
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // Load chats from local storage on initial render
   React.useEffect(() => {
@@ -65,6 +80,13 @@ export default function Home() {
       localStorage.setItem('vedro-chats', JSON.stringify(chats));
     }
   }, [chats]);
+  
+  // Reset input fields when chat changes
+  React.useEffect(() => {
+    setInput('');
+    setAttachedFile(null);
+  }, [currentChatIndex]);
+
 
   const startNewChat = () => {
     const newChat: Chat = {
@@ -75,6 +97,15 @@ export default function Home() {
     setChats(newChats);
     setCurrentChatIndex(newChats.length - 1);
   };
+  
+  const clearCurrentChat = () => {
+     const newChats = [...chats];
+     const currentChat = newChats[currentChatIndex];
+     if (currentChat) {
+       newChats[currentChatIndex] = { ...currentChat, messages: [] };
+       setChats(newChats);
+     }
+  }
 
   const navigateChat = (direction: 'previous' | 'next') => {
     if (direction === 'previous' && currentChatIndex > 0) {
@@ -112,17 +143,39 @@ export default function Home() {
     }
   }, [currentMessages]);
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const dataUri = e.target?.result as string;
+        setAttachedFile({name: file.name, dataUri, type: file.type});
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+  
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if ((!input.trim() && !attachedFile) || isLoading) return;
+    
+    let content = input;
+    if (attachedFile) {
+        content = `${input}\n\nFile attached: ${attachedFile.name}`.trim();
+    }
 
-    const userMessage: Message = {role: 'user', content: input};
+    const userMessage: Message = {role: 'user', content};
     const newMessages = [...currentMessages, userMessage];
     updateCurrentChatMessages(newMessages);
     setInput('');
+    const fileToSend = attachedFile;
+    setAttachedFile(null);
     setIsLoading(true);
 
-    const result = await getVedroResponse({history: newMessages});
+    const result = await getVedroResponse({
+      history: newMessages,
+      fileDataUri: fileToSend?.dataUri,
+    });
 
     setIsLoading(false);
 
@@ -142,11 +195,15 @@ export default function Home() {
 
   return (
     <div className="flex flex-col h-screen">
-       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-20 items-center justify-center">
+      <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-20 items-center justify-center relative">
           <div className="text-center">
-            <h1 className="text-3xl font-headline font-bold tracking-wider">VEDRO</h1>
-            <p className="text-xs text-muted-foreground italic">Ancient wisdom meets modern intelligence.</p>
+            <h1 className="text-3xl font-headline font-bold tracking-wider">
+              VEDRO
+            </h1>
+            <p className="text-xs text-muted-foreground italic">
+              Ancient wisdom meets modern intelligence.
+            </p>
           </div>
         </div>
       </header>
@@ -160,7 +217,7 @@ export default function Home() {
                 </Avatar>
                 <Card className="p-4 bg-muted">
                   <p className="text-muted-foreground">
-                    Welcome. I am VEDRO. How may I aid your studies today?
+                    I am VEDRO. Ask me any question or provide a file for me to analyze.
                   </p>
                 </Card>
               </div>
@@ -216,10 +273,44 @@ export default function Home() {
         </ScrollArea>
         <div className="border-t bg-background">
           <div className="container py-4">
+            {attachedFile && (
+              <div className="mb-2 flex items-center justify-between text-sm bg-muted p-2 rounded-md">
+                <div className="flex items-center gap-2">
+                  <Paperclip className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-muted-foreground font-medium truncate">
+                    {attachedFile.name}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  onClick={() => setAttachedFile(null)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
             <form
               onSubmit={handleSendMessage}
               className="flex items-center gap-4"
             >
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isLoading}
+              >
+                <Paperclip className="h-4 w-4" />
+                <span className="sr-only">Attach file</span>
+              </Button>
               <Input
                 value={input}
                 onChange={e => setInput(e.target.value)}
@@ -227,7 +318,10 @@ export default function Home() {
                 className="flex-1"
                 disabled={isLoading}
               />
-              <Button type="submit" disabled={isLoading || !input.trim()}>
+              <Button
+                type="submit"
+                disabled={isLoading || (!input.trim() && !attachedFile)}
+              >
                 <Send className="mr-2 h-4 w-4" /> Send
               </Button>
             </form>
@@ -262,6 +356,22 @@ export default function Home() {
                   </TooltipTrigger>
                   <TooltipContent>
                     <p>New Chat</p>
+                  </TooltipContent>
+                </Tooltip>
+                 <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      onClick={clearCurrentChat}
+                      disabled={currentMessages.length === 0}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Clear Chat</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Clear Chat</p>
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>

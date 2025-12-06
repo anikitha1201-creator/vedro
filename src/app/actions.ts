@@ -8,12 +8,13 @@ const chatSchema = z.object({
     role: z.enum(['user', 'model']),
     content: z.string(),
   })),
+  fileDataUri: z.string().optional(),
 });
 
 export async function getVedroResponse(input: ChatWithVedroInput) {
   try {
-    const { history } = chatSchema.parse(input);
-    const result = await chatWithVedro({ history });
+    const { history, fileDataUri } = chatSchema.parse(input);
+    const result = await chatWithVedro({ history, fileDataUri });
     return { success: true, response: result.response };
   } catch (error) {
     console.error('Error getting chat response:', error);
