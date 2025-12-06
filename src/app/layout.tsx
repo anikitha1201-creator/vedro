@@ -4,8 +4,8 @@ import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Personal Historian AI',
-  description: 'Craft your personal history with the help of AI.',
+  title: 'VEDRO Chat',
+  description: 'A chat with your personal AI study tutor.',
 };
 
 export default function RootLayout({

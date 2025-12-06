@@ -1,200 +1,145 @@
 'use client';
 
 import * as React from 'react';
-import { Plus } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
-import { AddEventDialog } from '@/components/add-event-dialog';
-import type { TimelineEvent } from '@/lib/types';
-import { TimelineItem } from '@/components/timeline-item';
-import { getInsightfulQuestions, getTimelineSummary } from './actions';
+import { Input } from '@/components/ui/input';
+import { getVedroResponse } from './actions';
 import { useToast } from '@/hooks/use-toast';
-import { SummaryDialog } from '@/components/summary-dialog';
-import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Card, CardContent } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
+
+type Message = {
+  role: 'user' | 'model';
+  content: string;
+};
 
 export default function Home() {
-  const [events, setEvents] = React.useState<TimelineEvent[]>(() => [
-    {
-      id: '1',
-      date: new Date('2005-09-01'),
-      description: 'Started my first day of school. I was so nervous but also excited to meet new friends. I remember clinging to my mom\'s hand at the gate.',
-      questions: [],
-      privacy: 'private',
-    },
-    {
-      id: '2',
-      date: new Date('2015-06-15'),
-      description: 'Graduated from high school. A bittersweet day celebrating with friends and family, but also saying goodbye to a chapter of my life. The future felt vast and unknown.',
-      questions: [],
-      privacy: 'public',
-    },
-  ]);
-  const [isAddEventOpen, setAddEventOpen] = React.useState(false);
-  const [isSummaryOpen, setSummaryOpen] = React.useState(false);
-  const [summary, setSummary] = React.useState('');
-  const [isSummaryLoading, setSummaryLoading] = React.useState(false);
-
+  const [messages, setMessages] = React.useState<Message[]>([]);
+  const [input, setInput] = React.useState('');
+  const [isLoading, setIsLoading] = React.useState(false);
   const { toast } = useToast();
-  const headerImage = PlaceHolderImages.find(img => img.id === 'header-image');
+  const scrollAreaRef = React.useRef<HTMLDivElement>(null);
 
-  const handleAddEvent = async (data: {
-    date: Date;
-    description: string;
-  }) => {
-    const newEvent: TimelineEvent = {
-      id: Date.now().toString(),
-      ...data,
-      questions: [],
-      privacy: 'private',
-    };
+  React.useEffect(() => {
+    if (scrollAreaRef.current) {
+        const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+        if (viewport) {
+            viewport.scrollTop = viewport.scrollHeight;
+        }
+    }
+  }, [messages]);
 
-    setEvents(prevEvents => [newEvent, ...prevEvents].sort((a, b) => b.date.getTime() - a.date.getTime()));
-    setAddEventOpen(false);
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
 
-    toast({
-      title: 'Event Added',
-      description: 'Your new life event has been recorded.',
-    });
+    const userMessage: Message = { role: 'user', content: input };
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
 
-    const result = await getInsightfulQuestions({
-      eventDescription: data.description,
-    });
+    const newHistory = [...messages, userMessage];
 
-    if (result.success && result.questions) {
-      setEvents(prevEvents =>
-        prevEvents.map(event =>
-          event.id === newEvent.id
-            ? { ...event, questions: result.questions! }
-            : event
-        )
-      );
-      toast({
-        title: 'Reflection questions are ready',
-        description: 'VEDRO has prepared some questions for your new event.',
-      });
+    const result = await getVedroResponse({ history: newHistory });
+
+    setIsLoading(false);
+
+    if (result.success && result.response) {
+      const modelMessage: Message = { role: 'model', content: result.response };
+      setMessages(prev => [...prev, modelMessage]);
     } else {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: result.error,
+        description: result.error || 'Something went wrong.',
       });
+      // remove user message if there was an error
+      setMessages(prev => prev.slice(0, prev.length -1));
     }
-  };
-
-  const handleUpdateEvent = (updatedEvent: TimelineEvent) => {
-    setEvents(prevEvents =>
-      prevEvents.map(event =>
-        event.id === updatedEvent.id ? updatedEvent : event
-      )
-    );
-  };
-  
-  const handleDeleteEvent = (eventId: string) => {
-    setEvents(prevEvents => prevEvents.filter(event => event.id !== eventId));
-    toast({
-      title: 'Event Deleted',
-      description: 'The event has been removed from your timeline.',
-    });
-  };
-
-  const handleGenerateSummary = async () => {
-    setSummaryLoading(true);
-    setSummaryOpen(true);
-    const result = await getTimelineSummary({
-      events: events.map(e => ({ date: e.date.toISOString().split('T')[0], description: e.description })),
-    });
-    if (result.success) {
-      setSummary(result.summary!);
-    } else {
-      setSummary('There was an error generating your summary. Please try again.');
-      toast({
-        variant: 'destructive',
-        title: 'Summary Error',
-        description: result.error,
-      });
-    }
-    setSummaryLoading(false);
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
+    <div className="flex flex-col h-screen">
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between">
+        <div className="container flex h-16 items-center justify-center">
           <Logo />
-          <Button onClick={() => setAddEventOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Add Event
-          </Button>
         </div>
       </header>
-      <main className="flex-1">
-        <div className="container py-8">
-          <div className="relative w-full h-48 md:h-64 rounded-lg overflow-hidden mb-12 shadow-lg">
-            {headerImage && (
-              <Image
-                src={headerImage.imageUrl}
-                alt={headerImage.description}
-                data-ai-hint={headerImage.imageHint}
-                fill
-                className="object-cover"
-                priority
-              />
+      <main className="flex-1 flex flex-col">
+        <ScrollArea className="flex-1" ref={scrollAreaRef}>
+          <div className="container py-8 space-y-6">
+            {messages.length === 0 && (
+                <Card className="p-6 text-center border-dashed">
+                    <p className="text-muted-foreground">
+                        VEDRO is ready to listen.
+                    </p>
+                </Card>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-            <div className="absolute bottom-0 left-0 p-8">
-              <h1 className="text-3xl md:text-5xl font-headline font-bold text-white shadow-xl">
-                Your Personal Timeline
-              </h1>
-              <p className="text-lg text-white/90 mt-2 font-body max-w-2xl">
-                A space to reflect on your journey, one event at a time.
-              </p>
-            </div>
-          </div>
-
-          {events.length > 0 ? (
-            <div className="relative pl-8">
-              <div className="absolute left-[31px] top-4 bottom-4 w-0.5 bg-border -translate-x-1/2" aria-hidden="true" />
-              <div className="space-y-12">
-                {events.map(event => (
-                  <TimelineItem
-                    key={event.id}
-                    event={event}
-                    onUpdate={handleUpdateEvent}
-                    onDelete={handleDeleteEvent}
-                  />
-                ))}
+            {messages.map((message, index) => (
+              <div
+                key={index}
+                className={cn(
+                  'flex items-start gap-4',
+                  message.role === 'user' ? 'justify-end' : 'justify-start'
+                )}
+              >
+                {message.role === 'model' && (
+                  <Avatar>
+                    <AvatarFallback>V</AvatarFallback>
+                  </Avatar>
+                )}
+                <Card
+                  className={cn(
+                    'max-w-prose p-4',
+                    message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
+                  )}
+                >
+                  <p className="whitespace-pre-wrap font-body">{message.content}</p>
+                </Card>
+                 {message.role === 'user' && (
+                  <Avatar>
+                    <AvatarFallback>U</AvatarFallback>
+                  </Avatar>
+                )}
               </div>
-            </div>
-          ) : (
-            <div className="text-center py-20 border-2 border-dashed rounded-lg">
-              <h2 className="text-2xl font-headline font-semibold text-muted-foreground">Your timeline is empty.</h2>
-              <p className="mt-2 text-muted-foreground">Start by adding your first significant life event.</p>
-              <Button className="mt-6" onClick={() => setAddEventOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" /> Add Your First Event
+            ))}
+             {isLoading && (
+              <div className="flex items-start gap-4 justify-start">
+                <Avatar>
+                  <AvatarFallback>V</AvatarFallback>
+                </Avatar>
+                <Card className="bg-muted p-4">
+                  <div className="flex items-center space-x-2">
+                    <div className="h-2 w-2 bg-foreground rounded-full animate-pulse [animation-delay:-0.3s]"></div>
+                    <div className="h-2 w-2 bg-foreground rounded-full animate-pulse [animation-delay:-0.15s]"></div>
+                    <div className="h-2 w-2 bg-foreground rounded-full animate-pulse"></div>
+                  </div>
+                </Card>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+        <div className="border-t bg-background">
+          <div className="container py-4">
+            <form onSubmit={handleSendMessage} className="flex items-center gap-4">
+              <Input
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                placeholder="Speak your mind..."
+                className="flex-1"
+                disabled={isLoading}
+              />
+              <Button type="submit" disabled={isLoading || !input.trim()}>
+                <Send className="mr-2 h-4 w-4" /> Send
               </Button>
-            </div>
-          )}
-
-          {events.length > 1 && (
-             <div className="mt-20 text-center">
-              <Button size="lg" variant="secondary" onClick={handleGenerateSummary}>
-                Reflect on My Journey
-              </Button>
-            </div>
-          )}
+            </form>
+          </div>
         </div>
       </main>
-      <AddEventDialog
-        isOpen={isAddEventOpen}
-        onOpenChange={setAddEventOpen}
-        onAddEvent={handleAddEvent}
-      />
-      <SummaryDialog 
-        isOpen={isSummaryOpen}
-        onOpenChange={setSummaryOpen}
-        summary={summary}
-        isLoading={isSummaryLoading}
-      />
     </div>
   );
 }
