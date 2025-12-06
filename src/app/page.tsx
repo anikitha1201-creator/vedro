@@ -73,7 +73,7 @@ export default function Home() {
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="container py-8 space-y-6">
             {messages.length === 0 && (
-                <Card className="p-6 text-center border-dashed">
+                <Card className="p-6 text-center border-dashed fade-in-up">
                     <p className="text-muted-foreground">
                         VEDRO is ready to listen.
                     </p>
@@ -83,9 +83,10 @@ export default function Home() {
               <div
                 key={index}
                 className={cn(
-                  'flex items-start gap-4',
+                  'flex items-start gap-4 fade-in-up',
                   message.role === 'user' ? 'justify-end' : 'justify-start'
                 )}
+                style={{animationDelay: `${index * 100}ms`}}
               >
                 {message.role === 'model' && (
                   <Avatar>
@@ -108,7 +109,7 @@ export default function Home() {
               </div>
             ))}
              {isLoading && (
-              <div className="flex items-start gap-4 justify-start">
+              <div className="flex items-start gap-4 justify-start fade-in-up">
                 <Avatar>
                   <AvatarFallback>V</AvatarFallback>
                 </Avatar>
