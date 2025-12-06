@@ -11,7 +11,7 @@ export function Logo({ className }: { className?: string }) {
         alt="VEDRO Logo"
         width={logo.width}
         height={logo.height}
-        className="h-12 w-12"
+        className="h-16 w-16"
         data-ai-hint={logo.hint}
       />
     </div>
