@@ -8,7 +8,7 @@ import {
   ChevronRight,
   Paperclip,
   X,
-  Trash2
+  Trash2,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -80,13 +80,12 @@ export default function Home() {
       localStorage.setItem('vedro-chats', JSON.stringify(chats));
     }
   }, [chats]);
-  
+
   // Reset input fields when chat changes
   React.useEffect(() => {
     setInput('');
     setAttachedFile(null);
   }, [currentChatIndex]);
-
 
   const startNewChat = () => {
     const newChat: Chat = {
@@ -97,15 +96,15 @@ export default function Home() {
     setChats(newChats);
     setCurrentChatIndex(newChats.length - 1);
   };
-  
+
   const clearCurrentChat = () => {
-     const newChats = [...chats];
-     const currentChat = newChats[currentChatIndex];
-     if (currentChat) {
-       newChats[currentChatIndex] = { ...currentChat, messages: [] };
-       setChats(newChats);
-     }
-  }
+    const newChats = [...chats];
+    const currentChat = newChats[currentChatIndex];
+    if (currentChat) {
+      newChats[currentChatIndex] = {...currentChat, messages: []};
+      setChats(newChats);
+    }
+  };
 
   const navigateChat = (direction: 'previous' | 'next') => {
     if (direction === 'previous' && currentChatIndex > 0) {
@@ -153,15 +152,19 @@ export default function Home() {
       };
       reader.readAsDataURL(file);
     }
+    // Reset file input to allow re-selection of the same file
+    if(event.target) {
+      event.target.value = '';
+    }
   };
-  
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if ((!input.trim() && !attachedFile) || isLoading) return;
-    
+
     let content = input;
     if (attachedFile) {
-        content = `${input}\n\nFile attached: ${attachedFile.name}`.trim();
+      content = `${input}\n\nFile attached: ${attachedFile.name}`.trim();
     }
 
     const userMessage: Message = {role: 'user', content};
@@ -217,7 +220,8 @@ export default function Home() {
                 </Avatar>
                 <Card className="p-4 bg-muted">
                   <p className="text-muted-foreground">
-                    I am VEDRO. Ask me any question or provide a file for me to analyze.
+                    Hello! I am VEDRO. Ask me any question or provide a file for
+                    me to analyze.
                   </p>
                 </Card>
               </div>
@@ -295,22 +299,22 @@ export default function Home() {
               onSubmit={handleSendMessage}
               className="flex items-center gap-4"
             >
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                className="hidden"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isLoading}
-              >
+              <label className={cn(
+                "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+                "h-10 w-10",
+                "cursor-pointer"
+              )}>
                 <Paperclip className="h-4 w-4" />
+                <input
+                  type="file"
+                  className="hidden"
+                  onChange={handleFileChange}
+                  disabled={isLoading}
+                />
                 <span className="sr-only">Attach file</span>
-              </Button>
+              </label>
+
               <Input
                 value={input}
                 onChange={e => setInput(e.target.value)}
@@ -358,7 +362,7 @@ export default function Home() {
                     <p>New Chat</p>
                   </TooltipContent>
                 </Tooltip>
-                 <Tooltip>
+                <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="destructive"
